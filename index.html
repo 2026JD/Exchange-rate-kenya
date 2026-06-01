@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KES / EUR / USD</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F5F2EC;
+      --surface: #FFFFFF;
+      --text: #1A1A18;
+      --muted: #888780;
+      --accent: #0F6E56;
+      --accent-light: #E1F5EE;
+      --border: rgba(26,26,24,0.1);
+      --input-border: rgba(26,26,24,0.2);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141412;
+        --surface: #1E1E1C;
+        --text: #F0EDE6;
+        --muted: #666460;
+        --accent: #1D9E75;
+        --accent-light: #04342C;
+        --border: rgba(240,237,230,0.08);
+        --input-border: rgba(240,237,230,0.15);
+      }
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 2rem 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 2rem 1.75rem;
+      width: 100%;
+      max-width: 360px;
+      border: 1px solid var(--border);
+    }
+
+    .app-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    .field { margin-bottom: 0; }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .flag { font-size: 22px; line-height: 1; }
+
+    .currency-code {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: 0.05em;
+    }
+
+    .currency-name {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .amount-input {
+      width: 100%;
+      font-family: 'DM Mono', monospace;
+      font-size: 36px;
+      font-weight: 400;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid var(--input-border);
+      padding: 4px 0 10px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .amount-input::placeholder { color: var(--input-border); }
+    .amount-input:focus { border-bottom-color: var(--accent); }
+    .amount-input::-webkit-outer-spin-button,
+    .amount-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .amount-input[type=number] { -moz-appearance: textfield; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 1.25rem 0;
+    }
+
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .rate-area {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rate-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      line-height: 1.6;
+    }
+
+    .rate-date {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: 4px;
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.loading { background: var(--muted); animation: none; }
+    .status-dot.error { background: #E24B4A; animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .error-text {
+      font-size: 11px;
+      color: #E24B4A;
+      margin-top: 0.75rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="app-title">Wisselkoers</div>
+
+    <!-- KES -->
+    <div class="field">
+      <div class="field-header">
+        <span class="flag">🇰🇪</span>
+        <div>
+          <div class="currency-code">KES</div>
+          <div class="currency-name">Keniaanse shilling</div>
+        </div>
+      </div>
+      <input class="amount-input" type="number" id="kes-input" placeholder="0" inputmode="decimal" />
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-label">EUR · USD</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- EUR -->
+    <div class="field">
+      <div class="field-header">
+        <span class="flag">🇪🇺</span>
+        <div>
+          <div class="currency-code">EUR</div>
+          <div class="currency-name">Euro</div>
+        </div>
+      </div>
+      <input class="amount-input" type="number" id="eur-input" placeholder="0" inputmode="decimal" />
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-label">EUR · USD</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- USD -->
+    <div class="field">
+      <div class="field-header">
+        <span class="flag">🇺🇸</span>
+        <div>
+          <div class="currency-code">USD</div>
+          <div class="currency-name">Amerikaanse dollar</div>
+        </div>
+      </div>
+      <input class="amount-input" type="number" id="usd-input" placeholder="0" inputmode="decimal" />
+    </div>
+
+    <div class="rate-area">
+      <div class="status-dot loading" id="status-dot"></div>
+      <div class="rate-text" id="rate-text">Ophalen…</div>
+      <div class="rate-date" id="rate-date"></div>
+    </div>
+    <div class="error-text" id="error-text"></div>
+  </div>
+
+  <script>
+    let rateKES = null; // KES per 1 EUR
+    let rateUSD = null; // USD per 1 EUR
+    let updating = false;
+
+    const kesInput = document.getElementById('kes-input');
+    const eurInput = document.getElementById('eur-input');
+    const usdInput = document.getElementById('usd-input');
+    const rateText = document.getElementById('rate-text');
+    const rateDate = document.getElementById('rate-date');
+    const statusDot = document.getElementById('status-dot');
+    const errorText = document.getElementById('error-text');
+
+    async function fetchRate() {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/EUR');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        rateKES = data.rates.KES;
+        rateUSD = data.rates.USD;
+        rateText.innerHTML =
+          '1 EUR = ' + rateKES.toFixed(2) + ' KES<br>' +
+          '1 EUR = ' + rateUSD.toFixed(4) + ' USD';
+        const d = new Date(data.time_last_update_utc);
+        rateDate.textContent = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+        statusDot.className = 'status-dot';
+        errorText.textContent = '';
+      } catch (e) {
+        rateText.textContent = 'Koers niet beschikbaar';
+        statusDot.className = 'status-dot error';
+        errorText.textContent = 'Kon koers niet ophalen. Controleer je verbinding.';
+      }
+    }
+
+    // Convert from a given source currency, update the other two
+    function convertFrom(source) {
+      if (!rateKES || !rateUSD || updating) return;
+      updating = true;
+
+      let eurValue;
+
+      if (source === 'kes') {
+        const v = parseFloat(kesInput.value);
+        eurValue = isNaN(v) ? null : v / rateKES;
+        eurInput.value  = eurValue !== null ? eurValue.toFixed(2) : '';
+        usdInput.value  = eurValue !== null ? (eurValue * rateUSD).toFixed(2) : '';
+      } else if (source === 'eur') {
+        const v = parseFloat(eurInput.value);
+        eurValue = isNaN(v) ? null : v;
+        kesInput.value  = eurValue !== null ? (eurValue * rateKES).toFixed(2) : '';
+        usdInput.value  = eurValue !== null ? (eurValue * rateUSD).toFixed(2) : '';
+      } else if (source === 'usd') {
+        const v = parseFloat(usdInput.value);
+        eurValue = isNaN(v) ? null : v / rateUSD;
+        kesInput.value  = eurValue !== null ? (eurValue * rateKES).toFixed(2) : '';
+        eurInput.value  = eurValue !== null ? eurValue.toFixed(2) : '';
+      }
+
+      // Clear all if source is empty
+      if (source === 'kes' && kesInput.value === '') { eurInput.value = ''; usdInput.value = ''; }
+      if (source === 'eur' && eurInput.value === '') { kesInput.value = ''; usdInput.value = ''; }
+      if (source === 'usd' && usdInput.value === '') { kesInput.value = ''; eurInput.value = ''; }
+
+      updating = false;
+    }
+
+    kesInput.addEventListener('input', () => convertFrom('kes'));
+    eurInput.addEventListener('input', () => convertFrom('eur'));
+    usdInput.addEventListener('input', () => convertFrom('usd'));
+
+    fetchRate();
+  </script>
+</body>
+</html>
